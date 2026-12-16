@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sBmAadVxJ2vGeqhJ5wGhqhH4F2wRvkk5VQIyP2RIk+c='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>つながりコンパス</title>
+<meta name="description" content="上場企業__COUNT__社の資本・取引・提携・役員兼任のデータから、紹介ルートと次の候補先を探せる無料ツール。登録不要。">
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website"><meta property="og:title" content="つながりコンパス"><meta property="og:description" content="上場企業__COUNT__社の資本・取引・提携・役員兼任のデータから、紹介ルートと次の候補先を探せる無料ツール。登録不要。"><meta property="og:url" content="https://masasaito-hue.github.io/tsunagari-compass-web/"><meta property="og:image" content="https://masasaito-hue.github.io/tsunagari-compass-web/og.png"><meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230F6E8C'/%3E%3Cpath d='M9 22 16 10l7 12' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Ccircle cx='9' cy='22' r='3' fill='%23fff'/%3E%3Ccircle cx='16' cy='10' r='3' fill='%23fff'/%3E%3Ccircle cx='23' cy='22' r='3' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#F4F5F8; --paper:#FFFFFF; --ink:#1B2233; --ink2:#5A6478; --ink3:#626C80;
+  --line:#DDE1EA; --line2:#EEF0F5; --accent:#0F6E8C; --accent-ink:#FFFFFF; --accent-soft:#E3F1F5;
+  --c-capital:#3565C9; --c-transaction:#95600A; --c-alliance:#1F7A50; --c-personnel:#B04A8F; --c-group:#6E7387;
+  --chip:#EDF0F6; --focus:#0F6E8C; --lab:#fff;
+  --font-body:"Noto Sans JP",system-ui,-apple-system,"Hiragino Sans",sans-serif;
+  --font-head:"Zen Kaku Gothic New","Noto Sans JP",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161F; --paper:#1A1F2B; --ink:#E7EAF1; --ink2:#AEB6C6; --ink3:#98A1B4;
+  --line:#2C3342; --line2:#232937; --accent:#5FB8D2; --accent-ink:#0F1620; --accent-soft:#1B2F38;
+  --c-capital:#7A9EF0; --c-transaction:#E5A63A; --c-alliance:#5BC48F; --c-personnel:#D97BBB; --c-group:#9AA0B4;
+  --chip:#242B3A; --focus:#5FB8D2; --lab:#12161F;
+}}
+:root[data-theme="dark"]{
+  --bg:#12161F; --paper:#1A1F2B; --ink:#E7EAF1; --ink2:#AEB6C6; --ink3:#98A1B4;
+  --line:#2C3342; --line2:#232937; --accent:#5FB8D2; --accent-ink:#0F1620; --accent-soft:#1B2F38;
+  --c-capital:#7A9EF0; --c-transaction:#E5A63A; --c-alliance:#5BC48F; --c-personnel:#D97BBB; --c-group:#9AA0B4;
+  --chip:#242B3A; --focus:#5FB8D2; --lab:#12161F;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:14px;line-height:1.6}
+.wrap{max-width:1180px;margin:0 auto;padding-block:20px 48px;padding-inline:16px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+h1{font-family:var(--font-head);font-weight:700;font-size:26px;letter-spacing:.02em;margin:0;line-height:1.2}
+h1 small{display:block;font-family:var(--font-body);font-weight:400;font-size:13px;color:var(--ink2);margin-top:4px;letter-spacing:0}
+.meta{font-size:12px;color:var(--ink3);text-align:right;line-height:1.5}
+.meta a{color:var(--accent)}
+nav.tabs{display:flex;gap:4px;margin-top:16px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav.tabs button{appearance:none;background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px 9px;font:inherit;font-weight:500;color:var(--ink2);cursor:pointer;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+nav.tabs button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;border-radius:4px}
+.panel{display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px;margin-top:20px;align-items:start}
+@media (max-width:820px){.panel{grid-template-columns:minmax(0,1fr)}}
+/* スマホ：中身の幅で画面が横に広がらないようにする（表は表の中だけで横に動く）。押す所は 44px、入力の文字は 16px */
+.panel>*,.main>*,.card{min-width:0}
+.card header{flex-wrap:wrap}
+@media (pointer:coarse),(max-width:820px){html body input,html body select,html body textarea{font-size:16px}button,select,input{min-height:44px}}
+.side{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:14px}
+.side h2,.main h2{font-family:var(--font-head);font-size:15px;font-weight:700;margin:0;letter-spacing:.02em}
+.side p.help{margin:0;font-size:12px;color:var(--ink2)}
+label.lbl{display:block;font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin-bottom:6px}
+.search{position:relative}
+.search input, select.sel{width:100%;font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink)}
+.search input:focus-visible, select.sel:focus-visible, button:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.sugg{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 4px);background:var(--paper);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:260px;overflow:auto;display:none}
+.sugg.open{display:block}
+.sugg button{display:flex;width:100%;gap:10px;align-items:baseline;appearance:none;background:none;border:0;text-align:left;padding:8px 11px;font:inherit;color:var(--ink);cursor:pointer}
+.sugg button:hover,.sugg button.active{background:var(--accent-soft)}
+.sugg .code{font-family:var(--font-mono);font-size:12px;color:var(--ink3);min-width:44px}
+.sugg .ind{margin-left:auto;font-size:11px;color:var(--ink3);white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--chip);border-radius:999px;padding:4px 6px 4px 10px;font-size:12px;line-height:1.3}
+.chip .code{font-family:var(--font-mono);color:var(--ink3);font-size:11px}
+.chip button{appearance:none;border:0;background:var(--paper);color:var(--ink2);width:18px;height:18px;border-radius:50%;font-size:12px;line-height:1;cursor:pointer;padding:0}
+.chip button:hover{color:var(--ink)}
+.target{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 12px;border:1px dashed var(--line);border-radius:8px;font-weight:500}
+.target .code{font-family:var(--font-mono);color:var(--ink3);font-weight:400;font-size:12px}
+.target>span:first-child{flex:1 1 100%}.target button{margin-left:auto}
+.btn{appearance:none;font:inherit;font-weight:500;padding:8px 14px;border-radius:7px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.small{padding:4px 10px;font-size:12px;white-space:nowrap}
+.btn.link{border:0;background:none;color:var(--accent);padding:2px 4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.main{display:grid;gap:16px;min-width:0}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px}
+.card header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+.card header .sub{font-size:12px;color:var(--ink2)}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat{padding:12px 14px;border-radius:8px;background:var(--bg)}
+.stat .v{font-family:var(--font-mono);font-size:22px;font-weight:500;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat .k{font-size:11px;color:var(--ink2);margin-top:4px}
+.path{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px;padding:12px 0;border-top:1px solid var(--line2)}
+.path:first-of-type{border-top:0}
+.node{display:inline-flex;flex-direction:column;padding:6px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);line-height:1.25;cursor:pointer;font:inherit;color:var(--ink);text-align:left}
+.node:hover{border-color:var(--accent)}
+.node.seed{border-color:var(--accent);background:var(--accent-soft)}
+.node.tgt{border-color:var(--ink);border-width:2px}
+.node .nm{font-weight:500;font-size:13px}
+.node .ind{font-size:10.5px;color:var(--ink3)}
+.edge{display:inline-flex;flex-direction:column;align-items:center;min-width:86px;font-size:11px;line-height:1.3;color:var(--ink2);text-align:center;padding:0 2px}
+.edge .lab{font-weight:500;padding:1px 7px;border-radius:999px;color:var(--lab);font-size:11px;letter-spacing:.02em}
+.edge .arrow{width:100%;height:2px;margin:3px 0;background:var(--line);position:relative}
+.edge .arrow::after{content:"";position:absolute;right:-1px;top:-3px;border:4px solid transparent;border-left-color:var(--line)}
+.edge .arrow.undirected::after{display:none}
+.edge .dt{font-size:10.5px;color:var(--ink3);max-width:150px}
+.cat-capital{background:var(--c-capital)} .cat-transaction{background:var(--c-transaction)} .cat-alliance{background:var(--c-alliance)} .cat-personnel{background:var(--c-personnel)} .cat-group{background:var(--c-group)}
+.tx-capital{color:var(--c-capital)} .tx-transaction{color:var(--c-transaction)} .tx-alliance{color:var(--c-alliance)} .tx-personnel{color:var(--c-personnel)} .tx-group{color:var(--c-group)}
+.score{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:13px}
+.tblwrap{overflow-x:auto}
+th{font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 8px;border-bottom:1px solid var(--line2);vertical-align:top}
+td.num{font-family:var(--font-mono);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+td .nm{font-weight:500;min-width:8.5em}
+td .nm button{appearance:none;background:none;border:0;padding:0;font:inherit;font-weight:500;color:var(--ink);cursor:pointer;text-align:left}
+td .nm button:hover{color:var(--accent);text-decoration:underline}
+td .code{font-family:var(--font-mono);font-size:11px;color:var(--ink3);margin-left:6px}
+.bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--line2);min-width:120px}
+.bar span{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11.5px;color:var(--ink2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.via{display:flex;flex-wrap:wrap;gap:4px}
+.via span{font-size:11px;background:var(--chip);border-radius:4px;padding:1px 6px}
+.empty{color:var(--ink2);font-size:13px;padding:16px 0}
+.note{font-size:12px;color:var(--ink3);line-height:1.6}
+.note a{color:var(--accent)}
+/* drawer */
+.drawer{position:fixed;inset:0;display:none;z-index:50}
+.drawer.open{display:block}
+.drawer .bg{position:absolute;inset:0;background:rgba(10,14,22,.45)}
+.drawer .sheet{position:absolute;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--paper);overflow:auto;padding:20px 20px calc(24px + env(safe-area-inset-bottom,0px));box-shadow:-12px 0 40px rgba(0,0,0,.2);padding-top:calc(20px + env(safe-area-inset-top,0px))}
+.sheet h3{font-family:var(--font-head);font-size:20px;margin:0;line-height:1.25}
+.sheet .sub{color:var(--ink2);font-size:12.5px;margin-top:4px}
+.sheet .close{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:14px}
+.sheet section{margin-top:18px}
+.sheet h4{font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin:0 0 6px;display:flex;align-items:center;gap:8px}
+.sheet h4 .n{font-family:var(--font-mono);font-weight:400;color:var(--ink3)}
+.rel{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:7px 0;border-bottom:1px solid var(--line2);font-size:13px}
+.rel .who button{appearance:none;background:none;border:0;padding:0;font:inherit;font-weight:500;color:var(--ink);cursor:pointer;text-align:left}
+.rel .who button:hover{color:var(--accent);text-decoration:underline}
+.rel .dir{font-size:11px;color:var(--ink3)}
+.rel .att{grid-column:1/-1;font-size:11.5px;color:var(--ink2)}
+.rel .ty{font-size:11px;white-space:nowrap;text-align:right}
+@media (prefers-reduced-motion:no-preference){.drawer .sheet{animation:slide .18s ease-out}@keyframes slide{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}}
+@media (pointer:coarse),(max-width:820px){.chip{padding:0 0 0 12px}.chip button{width:44px;background:none;font-size:16px}}
+.kbd{font-family:var(--font-mono);font-size:11px;background:var(--chip);padding:0 5px;border-radius:3px}
+.ex{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-top:16px;padding:12px 16px;border:1px solid var(--accent);border-radius:10px;background:var(--accent-soft)}
+.ex[hidden]{display:none}
+.about{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 40px;margin-top:40px;padding-top:24px;border-top:1px solid var(--line)}
+.about h2{font-family:var(--font-head);font-size:16px;margin:0 0 8px}.about p,.about ul,.about ol{margin:0 0 8px;font-size:13.5px;line-height:1.75;color:var(--ink2)}.about ul,.about ol{padding-left:1.4em}.about a,footer a{color:var(--accent)}
+footer{margin-top:24px;padding-top:16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink2)}
+@media (max-width:1100px){.meta{text-align:left}}
+@media (max-width:820px){.about{grid-template-columns:minmax(0,1fr)}.meta{text-align:left}.ex .btn{width:100%}}
+</style>
+
+</head>
+<body>
+<noscript><p style="padding:16px">このページは JavaScript を使います。ブラウザの設定で有効にしてください。</p></noscript>
+<div class="wrap">
+<header class="top">
+  <h1>つながりコンパス<small>上場企業 __COUNT__ 社の資本・取引・提携・役員兼任データから、営業の紹介ルートと次の候補先を探す</small></h1>
+  <div class="meta">データ: <a href="https://mattyamonaca.github.io/JP_Market_Vis/" target="_blank" rel="noopener">JP Market Vis</a>（__PERIOD_SHORT__提出の有価証券報告書が中心）<br>データ更新 __DATA_DATE__・最終確認 __CHECKED__<br>上場企業間の判定済み関係 <span id="nrel" class="score"></span> 件を収録</div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" aria-selected="true" data-tab="route">紹介ルート探索</button>
+  <button role="tab" aria-selected="false" data-tab="expand">横展開候補</button>
+  <button role="tab" aria-selected="false" data-tab="hub">業界ハブ</button>
+</nav>
+
+<div class="ex" id="ex" hidden><span><b>いま表示しているのは例です。</b>イオンファンタジーとフジに取引がある会社が、マックスバリュ東海への紹介ルートを探す場合。</span><button type="button" class="btn primary" id="ex-clear">例を消して自分の接点を入れる</button></div>
+
+<!-- ============ ROUTE ============ -->
+<div class="panel" id="tab-route">
+  <aside class="side">
+    <div>
+      <h2>自社の接点企業</h2>
+      <p class="help">すでに取引・面識のある上場企業を登録します。横展開候補でも同じリストを使います。</p>
+    </div>
+    <div>
+      <label class="lbl" for="seed-input">接点を追加</label>
+      <div class="search"><input id="seed-input" type="search" placeholder="企業名・証券コード・読み（例: 伊藤忠、9433）" autocomplete="off"><div class="sugg" id="seed-sugg"></div></div>
+    </div>
+    <div class="chips" id="seed-chips"></div>
+    <div>
+      <label class="lbl" for="target-input">ターゲット企業</label>
+      <div class="search"><input id="target-input" type="search" placeholder="紹介を受けたい企業を検索" autocomplete="off"><div class="sugg" id="target-sugg"></div></div>
+    </div>
+    <div class="target" id="target-box"></div>
+    <div>
+      <label class="lbl" for="hops">何社先までたどるか</label>
+      <select class="sel" id="hops"><option value="1">直接の関係だけ</option><option value="2">間に1社まで</option><option value="3" selected>間に2社まで</option></select>
+    </div>
+    <p class="note">入力した内容はお使いのブラウザの中だけに保存され、運営者を含めどこにも送信されません。</p>
+  </aside>
+  <div class="main" id="route-main"></div>
+</div>
+
+<!-- ============ EXPAND ============ -->
+<div class="panel" id="tab-expand" hidden>
+  <aside class="side">
+    <div>
+      <h2>横展開の起点</h2>
+      <p class="help">登録した接点企業すべてを起点に、共通のつながりが多い企業を採点します。今のお客様の“お隣”を探す使い方が向いています。</p>
+    </div>
+    <div class="chips" id="seed-chips2"></div>
+    <div>
+      <label class="lbl" for="exp-ind">業種で絞る</label>
+      <select class="sel" id="exp-ind"><option value="">すべての業種</option></select>
+    </div>
+    <div>
+      <label class="lbl" for="exp-cat">関係の種類</label>
+      <select class="sel" id="exp-cat"><option value="">すべて</option><option value="personnel">人的（役員兼任）</option><option value="capital">資本</option><option value="alliance">提携</option><option value="transaction">取引</option></select>
+    </div>
+    <p class="note">採点＝つながっている接点企業の数 × 関係の強さ（親子・関連会社・役員兼任 3、その他の資本・提携 2〜2.5、取引 1）。複数の接点とつながりのある企業ほど上に来ます。同じ相手でも、関係の種類ごとに足し合わせます。</p>
+  </aside>
+  <div class="main" id="expand-main"></div>
+</div>
+
+<!-- ============ HUB ============ -->
+<div class="panel" id="tab-hub" hidden>
+  <aside class="side">
+    <div>
+      <h2>業界のハブ企業</h2>
+      <p class="help">業種を選ぶと、他の上場企業との関係の件数が多い順に並びます。同じ相手でも、関係の種類ごとに1件と数えます。業界の中心にいる企業をつかみ、提携先や販売先の候補を洗い出すときに使います。</p>
+    </div>
+    <div>
+      <label class="lbl" for="hub-ind">業種</label>
+      <select class="sel" id="hub-ind"></select>
+    </div>
+    <div>
+      <label class="lbl" for="hub-cat">数える関係</label>
+      <select class="sel" id="hub-cat"><option value="">すべて</option><option value="capital">資本</option><option value="transaction">取引</option><option value="alliance">提携</option><option value="personnel">人的（役員兼任）</option></select>
+    </div>
+    <div class="legend"><span><i style="background:var(--c-capital)"></i>資本</span><span><i style="background:var(--c-transaction)"></i>取引</span><span><i style="background:var(--c-alliance)"></i>提携</span><span><i style="background:var(--c-personnel)"></i>人的</span></div>
+  </aside>
+  <div class="main" id="hub-main"></div>
+</div>
+
+<section class="about">
+  <div>
+    <h2>使い方</h2>
+    <ol>
+      <li>取引や面識のある上場企業を「接点を追加」で登録します。</li>
+      <li>紹介を受けたい企業を選ぶと、間に入る会社が分かります。</li>
+      <li>「横展開候補」では、接点企業とつながりの多い会社を順に見られます。</li>
+    </ol>
+    <p>表示されるのは<b>会社どうしの公開された関係</b>です。実際に紹介を頼める人がいるかどうかは分かりません。</p>
+  </div>
+  <div>
+    <h2>データについて</h2>
+    <ul>
+      <li>上場企業どうしの関係だけを収録しています。子会社など非上場企業との関係は含みません。</li>
+      <li>自動で抽出したデータのため、誤り・漏れ・古い関係が残っている可能性があります。</li>
+      <li>有価証券報告書は__PERIOD__に提出されたものが中心です。<b>それより後の役員の交代や株主の変更は、反映されていません。</b>3月期決算の会社では、毎年6月下旬の株主総会で役員が入れ替わることが多くあります。</li>
+      <li>取引先や導入事例は企業サイトの掲載によるもので、今も取引が続いているとは限りません。</li>
+      <li>関係が表示されないことは、関係がないことを意味しません。</li>
+      <li>毎月1回、元サイトのデータが新しくなっていないかを自動で確認し、新しければ入れ替えます。前回の確認は __CHECKED__ です。</li>
+      <li>投資の判断、信用調査、取引の可否の判断には使わないでください。大切な場面では<a href="https://mattyamonaca.github.io/JP_Market_Vis/" target="_blank" rel="noopener">元サイト</a>から原本をご確認ください。</li>
+    </ul>
+  </div>
+</section>
+<footer>
+  <p>出典：<a href="https://disclosure2.edinet-fsa.go.jp/" target="_blank" rel="noopener">EDINET閲覧（提出）サイト</a>（<a href="https://www.digital.go.jp/resources/open_data/public_data_license_v1.0" target="_blank" rel="noopener">公共データ利用規約 PDL1.0</a>）、Wikidata（CC0）、企業の公式サイト。これらをもとに <a href="https://mattyamonaca.github.io/JP_Market_Vis/" target="_blank" rel="noopener">JP Market Vis</a>（mattyamonaca 氏、<a href="https://github.com/mattyamonaca/JP_Market_Vis/blob/main/LICENSE" target="_blank" rel="noopener">Apache License 2.0</a>、<a href="https://mattyamonaca.github.io/JP_Market_Vis/DATA_LICENSE.md" target="_blank" rel="noopener">データの利用条件</a>）が作成したデータを、Quest Vision株式会社が加工して作成（データ生成日 __DATA_DATE__）。加工の内容は、上場企業どうしの関係への絞り込み、役員の氏名の除外、重複の整理（親子・関連会社の関係と重なる大株主の関係を省くなど）です。掲載企業・金融庁・JP Market Vis がこのページを確認・推奨しているものではありません。</p>
+  <p>運営：<a href="https://questvision.co.jp/" target="_blank" rel="noopener">Quest Vision株式会社</a>　<a href="https://questvision.co.jp/contact/" target="_blank" rel="noopener">誤りのご連絡・お問い合わせ</a></p>
+</footer>
+</div>
+
+<div class="drawer" id="drawer" aria-hidden="true">
+  <div class="bg" id="drawer-bg"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dr-title">
+    <button class="btn small close" id="drawer-close">閉じる</button>
+    <div id="drawer-body"></div>
+  </div>
+</div>
+
+<script id="data" type="application/json">__DATA__</script>
+<script>
+(function(){
+const D = JSON.parse(document.getElementById('data').textContent);
+const C = D.companies, T = D.types;
+const CATJA = {capital:'資本',transaction:'取引',alliance:'提携',personnel:'人的',group:'グループ'};
+const W = {parent_subsidiary:3,affiliate:3,interlocking_director:3,ownership:2,joint_venture:2,capital_alliance:2.5,business_alliance:2,technology_license:2,joint_research:2,major_customer:1,transaction_partner:1,product_adoption:1,banking_partner:1,major_supplier:1,corporate_group:1,merger_acquisition:1};
+const adj = {};
+D.rels.forEach((e,i)=>{e.i=i;(adj[e.s]=adj[e.s]||[]).push(e);(adj[e.t]=adj[e.t]||[]).push(e);});
+document.getElementById('nrel').textContent = D.rels.length.toLocaleString();
+
+// ---- helpers
+const nk = s => (s||'').normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+const idx = Object.keys(C).map(k=>({k, s:[nk(C[k].n),nk(C[k].k),nk(C[k].e),k.toLowerCase(),...C[k].a.map(nk)].join('|')}));
+function search(q){ q=nk(q); if(!q) return []; const r=[]; for(const it of idx){ if(it.s.includes(q)) r.push(it.k);}
+  r.sort((a,b)=>{const pa=nk(C[a].n).startsWith(q)?0:1, pb=nk(C[b].n).startsWith(q)?0:1; return pa-pb || C[b].g-C[a].g;}); return r.slice(0,12); }
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const other = (e,k) => e.s===k ? e.t : e.s;
+function edgeDesc(e, from){ // short attribute text
+  const t=T[e.y]; const parts=[];
+  if(e.r!=null) parts.push((e.r*100).toFixed(1)+'%');
+  if(e.c) parts.push('兼任 '+e.c+'名');
+  if(e.d) parts.push(e.d);
+  return parts.join(' / ');
+}
+function dirText(e,k){ // k = viewing company; returns description of direction relative to k
+  const t=T[e.y]; if(!t.dir) return '相互';
+  const o=other(e,k);
+  const m={parent_subsidiary:['親会社','子会社'],affiliate:['投資側','関連会社'],ownership:['保有側','被保有側'],joint_venture:['出資者','合弁会社'],major_customer:['販売側','顧客'],major_supplier:['仕入側','仕入先'],technology_license:['供与側','受領側'],banking_partner:['掲載企業','取引金融機関'],product_adoption:['提供側','導入側'],corporate_group:['所属','グループ'],merger_acquisition:['存続側','消滅側']};
+  const l=m[e.y]||['from','to'];
+  return e.s===k ? `${C[k].n}=${l[0]} → ${C[o].n}=${l[1]}` : `${C[o].n}=${l[0]} → ${C[k].n}=${l[1]}`;
+}
+
+// ---- state
+const EX=D.ex; let seeds=EX?EX.s.slice():[], target=EX?EX.t:(C['7203']?'7203':Object.keys(C)[0]), fresh=!!EX;
+try{ const s=JSON.parse(localStorage.getItem('tc.seeds')||'null'); if(Array.isArray(s)){ seeds=s.filter(k=>C[k]); fresh=false; } const t=localStorage.getItem('tc.target'); if(t&&C[t]) target=t; }catch(e){}
+function save(){ fresh=false; try{ localStorage.setItem('tc.seeds',JSON.stringify(seeds)); localStorage.setItem('tc.target',target);}catch(e){} }
+
+// ---- suggest wiring
+function wireSearch(inputId, suggId, onPick){
+  const inp=document.getElementById(inputId), box=document.getElementById(suggId); let items=[], act=-1;
+  function render(){ box.innerHTML=items.map((k,i)=>`<button type="button" data-k="${k}" class="${i===act?'active':''}"><span class="code">${k}</span><span>${esc(C[k].n)}</span><span class="ind">${esc(C[k].i)}</span></button>`).join(''); box.classList.toggle('open',items.length>0); }
+  inp.addEventListener('input',()=>{ items=search(inp.value); act=-1; render(); });
+  inp.addEventListener('keydown',ev=>{ if(ev.key==='ArrowDown'){act=Math.min(items.length-1,act+1);render();ev.preventDefault();} else if(ev.key==='ArrowUp'){act=Math.max(0,act-1);render();ev.preventDefault();} else if(ev.key==='Enter'&&items.length){ onPick(items[act<0?0:act]); inp.value=''; items=[]; render(); } else if(ev.key==='Escape'){ items=[]; render(); } });
+  box.addEventListener('mousedown',ev=>{ const b=ev.target.closest('button'); if(b){ onPick(b.dataset.k); inp.value=''; items=[]; render(); ev.preventDefault(); } });
+  document.addEventListener('click',ev=>{ if(!box.contains(ev.target)&&ev.target!==inp){ items=[]; render(); } });
+}
+wireSearch('seed-input','seed-sugg',k=>{ if(!seeds.includes(k)){ seeds.push(k); save(); renderAll(); } });
+wireSearch('target-input','target-sugg',k=>{ target=k; save(); renderAll(); });
+
+function chipHtml(k){ return `<span class="chip">${esc(C[k].n)}<span class="code">${k}</span><button type="button" title="削除" data-rm="${k}">×</button></span>`; }
+function renderChips(){ const h=seeds.map(chipHtml).join('')||'<span class="note">接点企業が未登録です。上の検索から追加してください。</span>'; document.getElementById('seed-chips').innerHTML=h; document.getElementById('seed-chips2').innerHTML=h; }
+document.addEventListener('click',ev=>{ const b=ev.target.closest('[data-rm]'); if(b){ seeds=seeds.filter(k=>k!==b.dataset.rm); save(); renderAll(); } });
+function renderTarget(){ const c=C[target]; document.getElementById('target-box').innerHTML=`<span>${esc(c.n)}</span><span class="code">${target} · ${esc(c.i)}</span><button type="button" class="btn small" data-open="${target}">詳細</button>`; }
+
+// ---- path search: all shortest paths from each seed to target within maxHops, ranked
+function paths(seed, tgt, maxHops){
+  if(seed===tgt) return [];
+  const dist={[seed]:0}, prev={}; let frontier=[seed], d=0;
+  while(frontier.length && d<maxHops && dist[tgt]==null){
+    const next=[]; d++;
+    for(const u of frontier){ for(const e of adj[u]||[]){ const v=other(e,u); if(dist[v]==null){ dist[v]=d; next.push(v); } if(dist[v]===d){ (prev[v]=prev[v]||[]).push({u,e}); } } }
+    frontier=next;
+  }
+  if(dist[tgt]==null) return [];
+  const out=[]; (function walk(v,acc){ if(out.length>=3000) return; if(v===seed){ out.push(acc.slice().reverse()); return; } for(const p of prev[v]||[]){ acc.push(p); walk(p.u,acc); acc.pop(); } })(tgt,[]);
+  return out.map(steps=>({seed, steps, hops:steps.length, score:steps.reduce((s,p)=>s+(W[p.e.y]||1),0)/steps.length}));
+}
+function renderRoute(){
+  const main=document.getElementById('route-main'); const maxHops=+document.getElementById('hops').value;
+  if(!seeds.length){ main.innerHTML=`<div class="card"><p class="empty">接点企業を1社以上登録すると、ターゲットまでの紹介ルートを探索します。</p></div>`; return; }
+  if(seeds.includes(target)){ main.innerHTML=`<div class="card"><p class="empty">${esc(C[target].n)} はすでに接点企業に入っています。別のターゲットを選ぶか、接点企業から外してください。</p></div>`; return; }
+  let all=[]; seeds.forEach(s=>{ all=all.concat(paths(s,target,maxHops)); });
+  all.sort((a,b)=>a.hops-b.hops || b.score-a.score);
+  const direct=all.filter(p=>p.hops===1).length, reach=new Set(all.map(p=>p.seed)).size;
+  const tgtDeg=(adj[target]||[]).length;
+  let h=`<div class="card"><header><h2>${esc(C[target].n)} への紹介ルート</h2><span class="sub">接点 ${seeds.length} 社のうち ${reach} 社から到達可能</span></header>
+  <div class="summary"><div class="stat"><div class="v">${all.length}</div><div class="k">見つかった最短ルート（関係の種類ごと）</div></div><div class="stat"><div class="v">${direct}</div><div class="k">直接の関係</div></div><div class="stat"><div class="v">${all.length?(all[0].hops-1)+'社':'—'}</div><div class="k">最短で間に入る会社</div></div><div class="stat"><div class="v">${tgtDeg}</div><div class="k">ターゲットの関係の件数</div></div></div></div>`;
+  if(!all.length){ h+=`<div class="card"><p class="empty">この範囲ではルートが見つかりませんでした。たどる範囲を広げるか、ターゲットの「詳細」から関係先を確認して接点を増やしてください。</p></div>`; }
+  else{
+    h+=`<div class="card"><header><h2>ルート一覧</h2><span class="sub">短いルート・強い関係（親子・役員兼任）を優先して並べています。企業名をクリックすると関係の詳細が開きます。</span></header>`;
+    all.slice(0,20).forEach(p=>{
+      let cur=p.seed; h+=`<div class="path">${nodeHtml(cur,'seed')}`;
+      p.steps.forEach(st=>{ const e=st.e; const nxt=other(e,cur); const t=T[e.y]; const fwd = !t.dir || e.s===cur; const reversed = t.dir && e.s!==cur;
+        h+=`<span class="edge"><span class="lab cat-${t.cat}">${esc(t.ja)}</span><span class="arrow ${t.dir?'':'undirected'}" style="${reversed?'transform:scaleX(-1)':''}"></span><span class="dt">${esc(edgeDesc(e))||'&nbsp;'}</span></span>`;
+        cur=nxt; h+=nodeHtml(cur, cur===target?'tgt':''); });
+      h+=`</div>`; });
+    if(all.length>20) h+=`<p class="note">上位 20 ルートのみ表示（全 ${all.length}）。</p>`;
+    h+=`</div>`;
+  }
+  main.innerHTML=h;
+}
+function nodeHtml(k,cls){ return `<button type="button" class="node ${cls}" data-open="${k}"><span class="nm">${esc(C[k].n)}</span><span class="ind">${k} · ${esc(C[k].i)}</span></button>`; }
+
+// ---- expand
+function renderExpand(){
+  const main=document.getElementById('expand-main'); const ind=document.getElementById('exp-ind').value, cat=document.getElementById('exp-cat').value;
+  if(!seeds.length){ main.innerHTML=`<div class="card"><p class="empty">「紹介ルート探索」タブで接点企業を登録すると、横展開候補を採点します。</p></div>`; return; }
+  const sc={}; const seedSet=new Set(seeds);
+  seeds.forEach(s=>{ for(const e of adj[s]||[]){ const t=T[e.y]; if(cat && t.cat!==cat) continue; const v=other(e,s); if(seedSet.has(v)) continue; if(ind && C[v].i!==ind) continue; const o=sc[v]=sc[v]||{k:v,score:0,via:{},cats:{}}; o.score+=(W[e.y]||1); (o.via[s]=o.via[s]||[]).push(e); o.cats[t.cat]=(o.cats[t.cat]||0)+1; } });
+  const rows=Object.values(sc).map(o=>{ o.n=Object.keys(o.via).length; o.total=o.score*o.n; return o; }).sort((a,b)=>b.total-a.total||b.n-a.n).slice(0,40);
+  let h=`<div class="card"><header><h2>横展開候補 上位 ${rows.length} 社</h2><span class="sub">接点 ${seeds.length} 社の隣にいる企業 ${Object.keys(sc).length} 社を採点</span></header>`;
+  if(!rows.length){ h+=`<p class="empty">条件に合う隣接企業がありません。業種や関係の種類の絞り込みを外してください。</p></div>`; main.innerHTML=h; return; }
+  h+=`<div class="tblwrap"><table><thead><tr><th>#</th><th>候補企業</th><th>業種</th><th>共通接点</th><th>スコア</th><th>経由する接点と関係</th></tr></thead><tbody>`;
+  rows.forEach((o,i)=>{ const via=Object.entries(o.via).map(([s,es])=>`<span><b>${esc(C[s].n)}</b> · ${es.map(e=>`<span class="tx-${T[e.y].cat}">${esc(T[e.y].ja)}</span>`).join('・')}</span>`).join('');
+    h+=`<tr><td class="num">${i+1}</td><td><div class="nm"><button type="button" data-open="${o.k}">${esc(C[o.k].n)}</button><span class="code">${o.k}</span></div></td><td>${esc(C[o.k].i)}</td><td class="num">${o.n}</td><td class="num">${o.total.toFixed(1)}</td><td><div class="via">${via}</div></td></tr>`; });
+  h+=`</tbody></table></div></div>`; main.innerHTML=h;
+}
+
+// ---- hub
+function renderHub(){
+  const main=document.getElementById('hub-main'); const ind=document.getElementById('hub-ind').value, cat=document.getElementById('hub-cat').value;
+  const rows=Object.keys(C).filter(k=>C[k].i===ind).map(k=>{ const cats={capital:0,transaction:0,alliance:0,personnel:0,group:0}; let n=0; for(const e of adj[k]||[]){ const c=T[e.y].cat; cats[c]++; if(!cat||c===cat) n++; } return {k,n,cats}; }).filter(r=>r.n>0).sort((a,b)=>b.n-a.n).slice(0,40);
+  const max=rows.length?rows[0].n:1;
+  let h=`<div class="card"><header><h2>${esc(ind)} のハブ企業 上位 ${rows.length} 社</h2><span class="sub">業種内 ${Object.keys(C).filter(k=>C[k].i===ind).length} 社。バーは関係の内訳（資本・取引・提携・人的）</span></header>`;
+  if(!rows.length){ h+=`<p class="empty">該当する関係がありません。</p></div>`; main.innerHTML=h; return; }
+  h+=`<div class="tblwrap"><table><thead><tr><th>#</th><th>企業</th><th>関係の件数</th><th>内訳</th><th>資本</th><th>取引</th><th>提携</th><th>人的</th><th></th></tr></thead><tbody>`;
+  rows.forEach((r,i)=>{ const tot=r.cats.capital+r.cats.transaction+r.cats.alliance+r.cats.personnel||1; const w=r.n/max*100;
+    const bar=`<div class="bar" style="width:${Math.max(24,w)}%">${['capital','transaction','alliance','personnel'].map(c=>`<span class="cat-${c}" style="width:${r.cats[c]/tot*100}%"></span>`).join('')}</div>`;
+    h+=`<tr><td class="num">${i+1}</td><td><div class="nm"><button type="button" data-open="${r.k}">${esc(C[r.k].n)}</button><span class="code">${r.k}</span></div></td><td class="num">${r.n}</td><td>${bar}</td><td class="num">${r.cats.capital}</td><td class="num">${r.cats.transaction}</td><td class="num">${r.cats.alliance}</td><td class="num">${r.cats.personnel}</td><td><button type="button" class="btn small" data-target="${r.k}">ターゲットに</button></td></tr>`; });
+  h+=`</tbody></table></div></div>`; main.innerHTML=h;
+}
+
+// ---- drawer
+function openDrawer(k){
+  const c=C[k]; const es=(adj[k]||[]).slice(); const groups={};
+  es.forEach(e=>{ const cat=T[e.y].cat; (groups[cat]=groups[cat]||[]).push(e); });
+  const order=['personnel','capital','alliance','transaction','group'];
+  let h=`<h3 id="dr-title">${esc(c.n)}</h3><div class="sub"><span class="score">${k}</span> · ${esc(c.i)}${c.e?' · '+esc(c.e):''}</div>
+  <div class="row" style="margin-top:12px"><button type="button" class="btn small primary" data-target="${k}">ターゲットにする</button><button type="button" class="btn small" data-seed="${k}">接点に追加</button><a class="btn small" href="https://mattyamonaca.github.io/JP_Market_Vis/" target="_blank" rel="noopener">元サイトで原本を確認</a></div>`;
+  if(!es.length) h+=`<p class="empty">他の上場企業との判定済み関係は収録されていません（非上場企業との関係は元サイトで確認できます）。</p>`;
+  order.forEach(cat=>{ const g=groups[cat]; if(!g) return; g.sort((a,b)=>(W[b.y]||1)-(W[a.y]||1)||(b.r||0)-(a.r||0));
+    h+=`<section><h4 class="tx-${cat}">${CATJA[cat]}<span class="n">${g.length}</span></h4>`;
+    g.forEach(e=>{ const o=other(e,k); const att=[]; if(e.r!=null) att.push('比率 '+(e.r*100).toFixed(2)+'%'); if(e.c) att.push('兼任 '+e.c+'名（氏名・役職は元サイトで確認）'); if(e.d) att.push('契約 '+e.d);
+      h+=`<div class="rel"><div class="who"><button type="button" data-open="${o}">${esc(C[o].n)}</button> <span class="code score" style="color:var(--ink3);font-size:11px">${o}</span><div class="dir">${esc(dirText(e,k))}</div></div><div class="ty tx-${cat}">${esc(T[e.y].ja)}</div>${att.length?`<div class="att">${att.join(' · ')}</div>`:''}</div>`; });
+    h+=`</section>`; });
+  document.getElementById('drawer-body').innerHTML=h; const d=document.getElementById('drawer'); d.classList.add('open'); d.setAttribute('aria-hidden','false'); document.getElementById('drawer-close').focus();
+}
+function closeDrawer(){ const d=document.getElementById('drawer'); d.classList.remove('open'); d.setAttribute('aria-hidden','true'); }
+document.getElementById('drawer-bg').addEventListener('click',closeDrawer);
+document.getElementById('drawer-close').addEventListener('click',closeDrawer);
+document.addEventListener('keydown',ev=>{ if(ev.key==='Escape') closeDrawer(); });
+document.addEventListener('click',ev=>{
+  const o=ev.target.closest('[data-open]'); if(o){ openDrawer(o.dataset.open); return; }
+  const t=ev.target.closest('[data-target]'); if(t){ target=t.dataset.target; save(); closeDrawer(); switchTab('route'); renderAll(); return; }
+  const s=ev.target.closest('[data-seed]'); if(s){ if(!seeds.includes(s.dataset.seed)){ seeds.push(s.dataset.seed); save(); renderAll(); } closeDrawer(); return; }
+});
+
+// ---- tabs
+function switchTab(name){ document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-selected', b.dataset.tab===name?'true':'false')); ['route','expand','hub'].forEach(n=>document.getElementById('tab-'+n).hidden = n!==name); showEx(); try{localStorage.setItem('tc.tab',name);}catch(e){} }
+document.querySelector('nav.tabs').addEventListener('click',ev=>{ const b=ev.target.closest('button'); if(b) switchTab(b.dataset.tab); });
+
+// ---- industry selects
+const inds=[...new Set(Object.values(C).map(c=>c.i))].sort((a,b)=>a.localeCompare(b,'ja'));
+const cnt={}; Object.values(C).forEach(c=>cnt[c.i]=(cnt[c.i]||0)+1);
+document.getElementById('exp-ind').innerHTML += inds.map(i=>`<option value="${esc(i)}">${esc(i)}（${cnt[i]}）</option>`).join('');
+document.getElementById('hub-ind').innerHTML = inds.map(i=>`<option value="${esc(i)}" ${i==='卸売業'?'selected':''}>${esc(i)}（${cnt[i]}）</option>`).join('');
+['hops'].forEach(id=>document.getElementById(id).addEventListener('change',renderRoute));
+['exp-ind','exp-cat'].forEach(id=>document.getElementById(id).addEventListener('change',renderExpand));
+['hub-ind','hub-cat'].forEach(id=>document.getElementById(id).addEventListener('change',renderHub));
+
+document.getElementById('ex-clear').addEventListener('click',()=>{ seeds=[]; save(); renderAll(); document.getElementById('seed-input').focus(); });
+function showEx(){ document.getElementById('ex').hidden=!fresh||!document.getElementById('tab-hub').hidden; }
+function renderAll(){ showEx(); renderChips(); renderTarget(); renderRoute(); renderExpand(); renderHub(); }
+renderAll();
+try{ const t=localStorage.getItem('tc.tab'); if(t) switchTab(t); }catch(e){}
+})();
+</script>
+
+</body>
+</html>
