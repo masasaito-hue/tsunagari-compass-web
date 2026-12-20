@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sBmAadVxJ2vGeqhJ5wGhqhH4F2wRvkk5VQIyP2RIk+c='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WMQJrExnKcI/dNOh+Yt8Xnbmr+jMDqT2tGqGazp4IhE='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>つながりコンパス</title>
 <meta name="description" content="上場企業3,812社の資本・取引・提携・役員兼任のデータから、紹介ルートと次の候補先を探せる無料ツール。登録不要。">
 <meta name="robots" content="noindex">
@@ -61,6 +61,7 @@ label.lbl{display:block;font-size:11px;font-weight:500;letter-spacing:.08em;text
 .search input:focus-visible, select.sel:focus-visible, button:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
 .sugg{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 4px);background:var(--paper);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:260px;overflow:auto;display:none}
 .sugg.open{display:block}
+.sugg .none{margin:0;padding:10px 11px;font-size:13px;color:var(--ink2)}
 .sugg button{display:flex;width:100%;gap:10px;align-items:baseline;appearance:none;background:none;border:0;text-align:left;padding:8px 11px;font:inherit;color:var(--ink);cursor:pointer}
 .sugg button:hover,.sugg button.active{background:var(--accent-soft)}
 .sugg .code{font-family:var(--font-mono);font-size:12px;color:var(--ink3);min-width:44px}
@@ -156,7 +157,7 @@ footer{margin-top:24px;padding-top:16px;border-top:1px solid var(--line);font-si
 <div class="wrap">
 <header class="top">
   <h1>つながりコンパス<small>上場企業 3,812 社の資本・取引・提携・役員兼任データから、営業の紹介ルートと次の候補先を探す</small></h1>
-  <div class="meta">データ: <a href="https://mattyamonaca.github.io/JP_Market_Vis/" target="_blank" rel="noopener">JP Market Vis</a>（2025年6月〜2026年6月提出の有価証券報告書が中心）<br>データ更新 2026年9月22日・最終確認 2026年12月18日<br>上場企業間の判定済み関係 <span id="nrel" class="score"></span> 件を収録</div>
+  <div class="meta">データ: <a href="https://mattyamonaca.github.io/JP_Market_Vis/" target="_blank" rel="noopener">JP Market Vis</a>（2025年6月〜2026年6月提出の有価証券報告書が中心）<br>データ更新 2026年9月22日・最終確認 2026年12月20日<br>上場企業間の判定済み関係 <span id="nrel" class="score"></span> 件を収録</div>
 </header>
 
 <nav class="tabs" role="tablist">
@@ -252,7 +253,7 @@ footer{margin-top:24px;padding-top:16px;border-top:1px solid var(--line);font-si
       <li>有価証券報告書は2025年6月14日〜2026年6月13日に提出されたものが中心です。<b>それより後の役員の交代や株主の変更は、反映されていません。</b>3月期決算の会社では、毎年6月下旬の株主総会で役員が入れ替わることが多くあります。</li>
       <li>取引先や導入事例は企業サイトの掲載によるもので、今も取引が続いているとは限りません。</li>
       <li>関係が表示されないことは、関係がないことを意味しません。</li>
-      <li>毎月1回、元サイトのデータが新しくなっていないかを自動で確認し、新しければ入れ替えます。前回の確認は 2026年12月18日 です。</li>
+      <li>毎月1回、元サイトのデータが新しくなっていないかを自動で確認し、新しければ入れ替えます。前回の確認は 2026年12月20日 です。</li>
       <li>投資の判断、信用調査、取引の可否の判断には使わないでください。大切な場面では<a href="https://mattyamonaca.github.io/JP_Market_Vis/" target="_blank" rel="noopener">元サイト</a>から原本をご確認ください。</li>
     </ul>
   </div>
@@ -283,9 +284,10 @@ D.rels.forEach((e,i)=>{e.i=i;(adj[e.s]=adj[e.s]||[]).push(e);(adj[e.t]=adj[e.t]|
 document.getElementById('nrel').textContent = D.rels.length.toLocaleString();
 
 // ---- helpers
-const nk = s => (s||'').normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+const nk = s => (s||'').normalize('NFKC').toLowerCase().replace(/\s+/g,'').replace(/[\u3041-\u3096]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60)); // ひらがなの読みでも探せるように、カタカナにそろえる
 const idx = Object.keys(C).map(k=>({k, s:[nk(C[k].n),nk(C[k].k),nk(C[k].e),k.toLowerCase(),...C[k].a.map(nk)].join('|')}));
-function search(q){ q=nk(q); if(!q) return []; const r=[]; for(const it of idx){ if(it.s.includes(q)) r.push(it.k);}
+const qk = s => nk(s).replace(/株式会社|\(株\)/g,''); // 登録名は「株式会社」を除いてあるので、探す言葉からも除く
+function search(q){ q=qk(q); if(!q) return []; const r=[]; for(const it of idx){ if(it.s.includes(q)) r.push(it.k);}
   r.sort((a,b)=>{const pa=nk(C[a].n).startsWith(q)?0:1, pb=nk(C[b].n).startsWith(q)?0:1; return pa-pb || C[b].g-C[a].g;}); return r.slice(0,12); }
 const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const other = (e,k) => e.s===k ? e.t : e.s;
@@ -311,12 +313,13 @@ function save(){ fresh=false; try{ localStorage.setItem('tc.seeds',JSON.stringif
 
 // ---- suggest wiring
 function wireSearch(inputId, suggId, onPick){
-  const inp=document.getElementById(inputId), box=document.getElementById(suggId); let items=[], act=-1;
-  function render(){ box.innerHTML=items.map((k,i)=>`<button type="button" data-k="${k}" class="${i===act?'active':''}"><span class="code">${k}</span><span>${esc(C[k].n)}</span><span class="ind">${esc(C[k].i)}</span></button>`).join(''); box.classList.toggle('open',items.length>0); }
-  inp.addEventListener('input',()=>{ items=search(inp.value); act=-1; render(); });
-  inp.addEventListener('keydown',ev=>{ if(ev.key==='ArrowDown'){act=Math.min(items.length-1,act+1);render();ev.preventDefault();} else if(ev.key==='ArrowUp'){act=Math.max(0,act-1);render();ev.preventDefault();} else if(ev.key==='Enter'&&items.length){ onPick(items[act<0?0:act]); inp.value=''; items=[]; render(); } else if(ev.key==='Escape'){ items=[]; render(); } });
+  const inp=document.getElementById(inputId), box=document.getElementById(suggId); let items=[], act=-1, miss=false;
+  function render(){ box.innerHTML=items.map((k,i)=>`<button type="button" data-k="${k}" class="${i===act?'active':''}"><span class="code">${k}</span><span>${esc(C[k].n)}</span><span class="ind">${esc(C[k].i)}</span></button>`).join('') || '<p class="none">このデータ（上場企業 '+Object.keys(C).length.toLocaleString()+' 社）の中に見つかりません。略称や証券コードでもお試しください</p>'; box.classList.toggle('open',items.length>0||miss); }
+  const look=composing=>{ items=search(inp.value); miss=!composing&&!!qk(inp.value)&&!items.length; act=-1; render(); }; // 変換の途中では「見つかりません」を出さない
+  inp.addEventListener('input',ev=>look(ev.isComposing)); inp.addEventListener('compositionend',()=>look(false));
+  inp.addEventListener('keydown',ev=>{ if(ev.isComposing||ev.keyCode===229) return; /* 変換を決める Enter では選ばない */ if(ev.key==='ArrowDown'){act=Math.min(items.length-1,act+1);render();ev.preventDefault();} else if(ev.key==='ArrowUp'){act=Math.max(0,act-1);render();ev.preventDefault();} else if(ev.key==='Enter'&&items.length){ onPick(items[act<0?0:act]); inp.value=''; items=[]; render(); } else if(ev.key==='Escape'){ items=[]; miss=false; render(); } });
   box.addEventListener('mousedown',ev=>{ const b=ev.target.closest('button'); if(b){ onPick(b.dataset.k); inp.value=''; items=[]; render(); ev.preventDefault(); } });
-  document.addEventListener('click',ev=>{ if(!box.contains(ev.target)&&ev.target!==inp){ items=[]; render(); } });
+  document.addEventListener('click',ev=>{ if(!box.contains(ev.target)&&ev.target!==inp){ items=[]; miss=false; render(); } });
 }
 wireSearch('seed-input','seed-sugg',k=>{ if(!seeds.includes(k)){ seeds.push(k); save(); renderAll(); } });
 wireSearch('target-input','target-sugg',k=>{ target=k; save(); renderAll(); });
