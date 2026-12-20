@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WMQJrExnKcI/dNOh+Yt8Xnbmr+jMDqT2tGqGazp4IhE='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-L40zzFhfjNAL9OYJpDdX4pm8KQVrQYDAdZtmVC87UA8='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>つながりコンパス</title>
 <meta name="description" content="上場企業3,812社の資本・取引・提携・役員兼任のデータから、紹介ルートと次の候補先を探せる無料ツール。登録不要。">
 <meta name="robots" content="noindex">
@@ -141,6 +141,20 @@ td .code{font-family:var(--font-mono);font-size:11px;color:var(--ink3);margin-le
 .rel .ty{font-size:11px;white-space:nowrap;text-align:right}
 @media (prefers-reduced-motion:no-preference){.drawer .sheet{animation:slide .18s ease-out}@keyframes slide{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}}
 @media (pointer:coarse),(max-width:820px){.chip{padding:0 0 0 12px}.chip button{width:44px;background:none;font-size:16px}}
+/* 紹介の温かさ（接点ごとの間柄 5段階） */
+.seedlist{display:grid;gap:6px}
+.seedrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px;padding:6px 6px 6px 10px;background:var(--chip);border-radius:8px;font-size:13px;line-height:1.3}
+.seedrow .code{font-family:var(--font-mono);color:var(--ink3);font-size:11px;margin-left:6px}
+.seedrow select{font:inherit;font-size:12px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);max-width:9.5em}
+.seedrow button{appearance:none;border:0;background:var(--paper);color:var(--ink2);width:24px;height:24px;border-radius:50%;font-size:13px;line-height:1;cursor:pointer;padding:0}
+.seedrow button:hover{color:var(--ink)}
+.near{display:inline-flex;flex-direction:column;align-items:flex-start;min-width:92px;margin-right:6px;line-height:1.25}
+.near .pt{font-family:var(--font-mono);font-size:18px;font-weight:500;font-variant-numeric:tabular-nums}
+.near .pt small{font-family:var(--font-body);font-size:11px;font-weight:400;color:var(--ink2);margin-left:2px}
+.near .wm{font-size:11px;color:var(--ink2);white-space:nowrap}
+.near .dots{letter-spacing:1px;color:var(--accent);margin-right:4px}
+.first{margin:12px 0 0;font-size:13px;color:var(--ink2)}.first b{color:var(--ink)}
+@media (pointer:coarse),(max-width:820px){.seedrow button{width:44px;background:none;font-size:16px}.seedrow select{font-size:16px}.near{flex-direction:row;align-items:baseline;gap:10px;flex:1 1 100%}}
 .kbd{font-family:var(--font-mono);font-size:11px;background:var(--chip);padding:0 5px;border-radius:3px}
 .ex{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-top:16px;padding:12px 16px;border:1px solid var(--accent);border-radius:10px;background:var(--accent-soft)}
 .ex[hidden]{display:none}
@@ -173,13 +187,14 @@ footer{margin-top:24px;padding-top:16px;border-top:1px solid var(--line);font-si
   <aside class="side">
     <div>
       <h2>自社の接点企業</h2>
-      <p class="help">すでに取引・面識のある上場企業を登録します。横展開候補でも同じリストを使います。</p>
+      <p class="help">取引・面識のある上場企業（これから関係を作りたい会社も可）を登録し、会社ごとに間柄を選びます。頼みやすい順にルートが並びます。横展開候補でも同じリストを使います。</p>
     </div>
     <div>
       <label class="lbl" for="seed-input">接点を追加</label>
       <div class="search"><input id="seed-input" type="search" placeholder="企業名・証券コード・読み（例: 伊藤忠、9433）" autocomplete="off"><div class="sugg" id="seed-sugg"></div></div>
     </div>
-    <div class="chips" id="seed-chips"></div>
+    <div class="seedlist" id="seed-chips"></div>
+    <p class="note" id="warm-note">間柄の目安：5 すぐ頼める（決裁者に直接話せる）／4 頼みやすい（担当者と普段やり取りがある）／3 面識あり（取引・面識がある）／2 一度会った程度（名刺交換など）／1 これから（まだ面識がない）</p>
     <div>
       <label class="lbl" for="target-input">ターゲット企業</label>
       <div class="search"><input id="target-input" type="search" placeholder="紹介を受けたい企業を検索" autocomplete="off"><div class="sugg" id="target-sugg"></div></div>
@@ -309,7 +324,13 @@ function dirText(e,k){ // k = viewing company; returns description of direction 
 // ---- state
 const EX=D.ex; let seeds=EX?EX.s.slice():[], target=EX?EX.t:(C['7203']?'7203':Object.keys(C)[0]), fresh=!!EX;
 try{ const s=JSON.parse(localStorage.getItem('tc.seeds')||'null'); if(Array.isArray(s)){ seeds=s.filter(k=>C[k]); fresh=false; } const t=localStorage.getItem('tc.target'); if(t&&C[t]) target=t; }catch(e){}
-function save(){ fresh=false; try{ localStorage.setItem('tc.seeds',JSON.stringify(seeds)); localStorage.setItem('tc.target',target);}catch(e){} }
+// 紹介の温かさ：接点の会社ごとの間柄（1〜5、未設定は 3）。このブラウザの中だけに保存し、どこにも送らない
+const WARM = {5:'すぐ頼める',4:'頼みやすい',3:'面識あり',2:'一度会った程度',1:'これから'};
+let warm = {};
+try{ const w=JSON.parse(localStorage.getItem('tc.warm')||'null'); if(w&&typeof w==='object'&&!Array.isArray(w)) for(const k of Object.keys(w)){ const v=Math.round(+w[k]); if(C[k]&&v>=1&&v<=5) warm[k]=v; } }catch(e){}
+const warmOf = k => warm[k]||3;
+const dots = n => '●'.repeat(n)+'○'.repeat(5-n);
+function save(){ fresh=false; try{ localStorage.setItem('tc.seeds',JSON.stringify(seeds)); localStorage.setItem('tc.target',target); localStorage.setItem('tc.warm',JSON.stringify(warm));}catch(e){} }
 
 // ---- suggest wiring
 function wireSearch(inputId, suggId, onPick){
@@ -325,8 +346,10 @@ wireSearch('seed-input','seed-sugg',k=>{ if(!seeds.includes(k)){ seeds.push(k); 
 wireSearch('target-input','target-sugg',k=>{ target=k; save(); renderAll(); });
 
 function chipHtml(k){ return `<span class="chip">${esc(C[k].n)}<span class="code">${k}</span><button type="button" title="削除" data-rm="${k}">×</button></span>`; }
-function renderChips(){ const h=seeds.map(chipHtml).join('')||'<span class="note">接点企業が未登録です。上の検索から追加してください。</span>'; document.getElementById('seed-chips').innerHTML=h; document.getElementById('seed-chips2').innerHTML=h; }
-document.addEventListener('click',ev=>{ const b=ev.target.closest('[data-rm]'); if(b){ seeds=seeds.filter(k=>k!==b.dataset.rm); save(); renderAll(); } });
+function seedRowHtml(k){ const n=esc(C[k].n); return `<div class="seedrow"><span>${n}<span class="code">${k}</span></span><select data-warm="${k}" aria-label="${n} との間柄">${[5,4,3,2,1].map(v=>`<option value="${v}"${warmOf(k)===v?' selected':''}>${v} ${WARM[v]}</option>`).join('')}</select><button type="button" title="削除" aria-label="${n} を接点から外す" data-rm="${k}">×</button></div>`; }
+function renderChips(){ const none='<span class="note">接点企業が未登録です。上の検索から追加してください。</span>'; document.getElementById('seed-chips').innerHTML=seeds.map(seedRowHtml).join('')||none; document.getElementById('seed-chips2').innerHTML=seeds.map(chipHtml).join('')||none; document.getElementById('warm-note').hidden=!seeds.length; }
+document.addEventListener('click',ev=>{ const b=ev.target.closest('[data-rm]'); if(b){ seeds=seeds.filter(k=>k!==b.dataset.rm); delete warm[b.dataset.rm]; save(); renderAll(); } });
+document.addEventListener('change',ev=>{ const s=ev.target.closest('[data-warm]'); if(!s) return; const k=s.dataset.warm, v=+s.value; if(!(v>=1&&v<=5)) return; warm[k]=v; save(); renderAll(); const again=document.querySelector(`[data-warm="${k}"]`); if(again) again.focus(); });
 function renderTarget(){ const c=C[target]; document.getElementById('target-box').innerHTML=`<span>${esc(c.n)}</span><span class="code">${target} · ${esc(c.i)}</span><button type="button" class="btn small" data-open="${target}">詳細</button>`; }
 
 // ---- path search: all shortest paths from each seed to target within maxHops, ranked
@@ -342,21 +365,30 @@ function paths(seed, tgt, maxHops){
   const out=[]; (function walk(v,acc){ if(out.length>=3000) return; if(v===seed){ out.push(acc.slice().reverse()); return; } for(const p of prev[v]||[]){ acc.push(p); walk(p.u,acc); acc.pop(); } })(tgt,[]);
   return out.map(steps=>({seed, steps, hops:steps.length, score:steps.reduce((s,p)=>s+(W[p.e.y]||1),0)/steps.length}));
 }
+// 近さの点（0〜100）＝ 間柄（5段階÷5）× 会社どうしの関係の強さ（平均÷3）× 間に1社入るごとに 1/3
+// 1/3 にしているのは、間柄が同じなら必ず短いルートが先に来るようにするため（強さの幅が 1〜3 なので）
+const near = p => 100 * (warmOf(p.seed)/5) * (p.score/3) * Math.pow(1/3, p.hops-1);
+const nearText = p => Math.max(1, Math.round(near(p)));
+// いちばん上のルートの案内。間柄が浅い（2 以下）ときは「頼む」前提の言い方をしない
+function firstHtml(p){ const w=warmOf(p.seed), n=esc(C[p.seed].n), tail='ご自身で選んだ間柄と、公開されている会社どうしの関係からの目安です。実際に紹介を頼める人がいるかどうかは分かりません。';
+  return w>=3 ? `<p class="first">最初に当たる候補：<b>${n}</b>（間柄：${WARM[w]}、近さ ${nearText(p)}点）。${tail}</p>`
+              : `<p class="first">いちばん近いのは <b>${n}</b> からのルートですが、間柄は「${WARM[w]}」です（近さ ${nearText(p)}点）。まずはこの会社との関係づくりから。${tail}</p>`; }
 function renderRoute(){
   const main=document.getElementById('route-main'); const maxHops=+document.getElementById('hops').value;
   if(!seeds.length){ main.innerHTML=`<div class="card"><p class="empty">接点企業を1社以上登録すると、ターゲットまでの紹介ルートを探索します。</p></div>`; return; }
   if(seeds.includes(target)){ main.innerHTML=`<div class="card"><p class="empty">${esc(C[target].n)} はすでに接点企業に入っています。別のターゲットを選ぶか、接点企業から外してください。</p></div>`; return; }
   let all=[]; seeds.forEach(s=>{ all=all.concat(paths(s,target,maxHops)); });
-  all.sort((a,b)=>a.hops-b.hops || b.score-a.score);
+  all.sort((a,b)=>{ const d=near(b)-near(a); return Math.abs(d)>1e-9 ? d : (a.hops-b.hops || b.score-a.score); });
+  const minHops=all.length?Math.min(...all.map(p=>p.hops)):0;
   const direct=all.filter(p=>p.hops===1).length, reach=new Set(all.map(p=>p.seed)).size;
   const tgtDeg=(adj[target]||[]).length;
   let h=`<div class="card"><header><h2>${esc(C[target].n)} への紹介ルート</h2><span class="sub">接点 ${seeds.length} 社のうち ${reach} 社から到達可能</span></header>
-  <div class="summary"><div class="stat"><div class="v">${all.length}</div><div class="k">見つかった最短ルート（関係の種類ごと）</div></div><div class="stat"><div class="v">${direct}</div><div class="k">直接の関係</div></div><div class="stat"><div class="v">${all.length?(all[0].hops-1)+'社':'—'}</div><div class="k">最短で間に入る会社</div></div><div class="stat"><div class="v">${tgtDeg}</div><div class="k">ターゲットの関係の件数</div></div></div></div>`;
+  <div class="summary"><div class="stat"><div class="v">${all.length}</div><div class="k">見つかった最短ルート（関係の種類ごと）</div></div><div class="stat"><div class="v">${direct}</div><div class="k">直接の関係</div></div><div class="stat"><div class="v">${all.length?(minHops-1)+'社':'—'}</div><div class="k">最短で間に入る会社</div></div><div class="stat"><div class="v">${tgtDeg}</div><div class="k">ターゲットの関係の件数</div></div></div>${all.length?firstHtml(all[0]):''}</div>`;
   if(!all.length){ h+=`<div class="card"><p class="empty">この範囲ではルートが見つかりませんでした。たどる範囲を広げるか、ターゲットの「詳細」から関係先を確認して接点を増やしてください。</p></div>`; }
   else{
-    h+=`<div class="card"><header><h2>ルート一覧</h2><span class="sub">短いルート・強い関係（親子・役員兼任）を優先して並べています。企業名をクリックすると関係の詳細が開きます。</span></header>`;
+    h+=`<div class="card"><header><h2>ルート一覧</h2><span class="sub">頼みやすい順（近さの点が高い順）に並べています。近さの点＝間柄（すぐ頼める 100%〜これから 20%）× 会社どうしの関係の強さ（ルート内の平均。親子・関連会社・役員兼任が最も強い）× 間に1社入るごとに3分の1。企業名をクリックすると関係の詳細が開きます。</span></header>`;
     all.slice(0,20).forEach(p=>{
-      let cur=p.seed; h+=`<div class="path">${nodeHtml(cur,'seed')}`;
+      let cur=p.seed; const wv=warmOf(cur); h+=`<div class="path"><span class="near"><span class="pt">${nearText(p)}<small>点</small></span><span class="wm"><span class="dots" aria-hidden="true">${dots(wv)}</span>${WARM[wv]}</span></span>${nodeHtml(cur,'seed')}`;
       p.steps.forEach(st=>{ const e=st.e; const nxt=other(e,cur); const t=T[e.y]; const fwd = !t.dir || e.s===cur; const reversed = t.dir && e.s!==cur;
         h+=`<span class="edge"><span class="lab cat-${t.cat}">${esc(t.ja)}</span><span class="arrow ${t.dir?'':'undirected'}" style="${reversed?'transform:scaleX(-1)':''}"></span><span class="dt">${esc(edgeDesc(e))||'&nbsp;'}</span></span>`;
         cur=nxt; h+=nodeHtml(cur, cur===target?'tgt':''); });
@@ -435,7 +467,7 @@ document.getElementById('hub-ind').innerHTML = inds.map(i=>`<option value="${esc
 ['exp-ind','exp-cat'].forEach(id=>document.getElementById(id).addEventListener('change',renderExpand));
 ['hub-ind','hub-cat'].forEach(id=>document.getElementById(id).addEventListener('change',renderHub));
 
-document.getElementById('ex-clear').addEventListener('click',()=>{ seeds=[]; save(); renderAll(); document.getElementById('seed-input').focus(); });
+document.getElementById('ex-clear').addEventListener('click',()=>{ seeds=[]; warm={}; save(); renderAll(); document.getElementById('seed-input').focus(); });
 function showEx(){ document.getElementById('ex').hidden=!fresh||!document.getElementById('tab-hub').hidden; }
 function renderAll(){ showEx(); renderChips(); renderTarget(); renderRoute(); renderExpand(); renderHub(); }
 renderAll();
